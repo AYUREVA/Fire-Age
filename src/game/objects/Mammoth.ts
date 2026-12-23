@@ -9,7 +9,7 @@ import {
 } from '../settings';
 import { COLORS } from '../palette';
 import { MAMMOTH_ANATOMY, MAMMOTH_PARTS, TEXTURES } from '../textures';
-import { floatText, pop, Point } from '../fx';
+import { floatText, pop, Point, shakeCamera } from '../fx';
 import { SOUNDS, SOUND_VOLUMES, playSound } from '../sounds';
 
 // ===== Вид =====
@@ -542,7 +542,7 @@ export class Mammoth {
     this.squash.velocity += PREPARE_SQUASH;
     this.trumpet();
     playSound(this.scene, SOUNDS.roar, SOUND_VOLUMES.roar);
-    this.scene.cameras.main.shake(RAGE_SHAKE_TIME, RAGE_SHAKE);
+    shakeCamera(this.scene, RAGE_SHAKE_TIME, RAGE_SHAKE);
     floatText(this.scene, this.x, this.y - RAGE_TEXT_LIFT * SCALE, RAGE_TEXT, COLORS.heatLow);
     this.rageEyes.setVisible(true);
   }
@@ -585,7 +585,7 @@ export class Mammoth {
     });
     this.shards.setDepth(center.y + PARTICLES_DEPTH_SHIFT).explode(STOMP_SHARDS, center.x, center.y);
     this.snowDust.setDepth(center.y + PARTICLES_DEPTH_SHIFT).explode(12, center.x, center.y);
-    this.scene.cameras.main.shake(STOMP_SHAKE_TIME, STOMP_SHAKE);
+    shakeCamera(this.scene, STOMP_SHAKE_TIME, STOMP_SHAKE);
     playSound(this.scene, SOUNDS.hit, SOUND_VOLUMES.hit, STOMP_SOUND_DETUNE);
   }
 
@@ -640,7 +640,7 @@ export class Mammoth {
           onComplete: () => {
             this.snowDust.setDepth(this.y + PARTICLES_DEPTH_SHIFT).explode(22, this.x, this.y);
             this.snowClods.setDepth(this.y + PARTICLES_DEPTH_SHIFT).explode(30, this.x, this.y);
-            this.scene.cameras.main.shake(FALL_SHAKE_TIME, FALL_SHAKE_INTENSITY);
+            shakeCamera(this.scene, FALL_SHAKE_TIME, FALL_SHAKE_INTENSITY);
           },
         },
         { angle: side * FALL_BOUNCE_ANGLE, duration: FALL_BOUNCE_TIME, ease: 'Sine.easeOut', yoyo: true },
@@ -769,7 +769,7 @@ export class Mammoth {
     });
     const camera = this.scene.cameras.main;
     if (camera.worldView.contains(this.x, this.y)) {
-      camera.shake(STEP_SHAKE_TIME, this.state === 'charge' ? CHARGE_STEP_SHAKE : STEP_SHAKE);
+      shakeCamera(this.scene, STEP_SHAKE_TIME, this.state === 'charge' ? CHARGE_STEP_SHAKE : STEP_SHAKE);
     }
   }
 

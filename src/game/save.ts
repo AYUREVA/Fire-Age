@@ -2,7 +2,8 @@
 //  Сохранение прогресса игрока.
 //
 //  Прогресс между уровнями хранит только этот файл (раздел 9 плана, правило 10):
-//  звёзды за уровни, потраченные звёзды, купленные мета-улучшения, звук, достижения (с 0.9).
+//  звёзды за уровни, потраченные звёзды, купленные мета-улучшения, три настройки
+//  (звук, громкость, снег и тряска — с 0.9.2) и достижения (с 0.9).
 //  Остальные его только читают (getProgress), а меняют — функциями ниже.
 //  Каждое изменение сразу сохраняется: после обновления страницы прогресс на месте.
 //
@@ -12,8 +13,12 @@
 
 // Номер версии схемы сохранения. Поменялась схема — номер растёт,
 // а upgradeSave() обновляет старое сохранение, не теряя прогресс.
-// 2 — с 0.9: появились достижения.
-const SAVE_VERSION = 2;
+// 2 — с 0.9: появились достижения; 3 — с 0.9.2: громкость звуков и эффекты снега/тряски.
+const SAVE_VERSION = 3;
+
+// Ступени громкости звуков на табличке «Настройки» (доля от 0 до 1) и значение по умолчанию.
+export const VOLUME_STEPS = [0.25, 0.5, 0.75, 1] as const;
+const DEFAULT_SOUND_VOLUME = 1;
 
 // Под каким ключом сохранение лежит в localStorage.
 const SAVE_KEY = 'fire-age-save';
@@ -29,6 +34,8 @@ export type Progress = {
   spentStars: number; // сколько звёзд потрачено на мета-улучшения
   meta: MetaLevels; // купленные мета-улучшения
   isMuted: boolean; // звук выключен
+  soundVolume: number; // громкость звуков: доля из VOLUME_STEPS (с 0.9.2)
+  hasEffects: boolean; // падающий снег, метель и тряска экрана включены (с 0.9.2)
   achievements: string[]; // id полученных достижений (data/achievements.ts), с 0.9
 };
 
@@ -96,6 +103,19 @@ export function setMuted(isMuted: boolean): void {
   store();
 }
 
+// Установить громкость звуков (доля из VOLUME_STEPS).
+export function setSoundVolume(volume: number): void {
+  if (!isVolumeStep(volume)) return;
+  progress.soundVolume = volume;
+  store();
+}
+
+// Включить или выключить падающий снег, метель и тряску экрана.
+export function setEffects(hasEffects: boolean): void {
+  progress.hasEffects = hasEffects;
+  store();
+}
+
 // ===== Где лежит сохранение =====
 
 // Прочитать сохранение. Нет его, или браузер не даёт читать, или оно битое — новый прогресс.
@@ -127,6 +147,8 @@ function newProgress(): Progress {
     spentStars: 0,
     meta: { speed: 0, capacity: 0, startWood: 0 },
     isMuted: false,
+    soundVolume: DEFAULT_SOUND_VOLUME,
+    hasEffects: true,
     achievements: [],
   };
 }
@@ -153,6 +175,8 @@ function upgradeSave(raw: unknown): Progress {
       startWood: toCount(savedMeta.startWood),
     },
     isMuted: saved.isMuted === true,
+    soundVolume: isVolumeStep(saved.soundVolume) ? saved.soundVolume : fresh.soundVolume,
+    hasEffects: typeof saved.hasEffects === 'boolean' ? saved.hasEffects : fresh.hasEffects,
     // В сохранении версии 1 достижений нет — пустой список.
     achievements: Array.isArray(saved.achievements)
       ? saved.achievements.filter((id): id is string => typeof id === 'string')
@@ -163,4 +187,9 @@ function upgradeSave(raw: unknown): Progress {
 // Число из сохранения: целое и не меньше нуля, иначе 0.
 function toCount(value: unknown): number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+// Допустимая ли это ступень громкости из VOLUME_STEPS.
+function isVolumeStep(value: unknown): value is number {
+  return typeof value === 'number' && (VOLUME_STEPS as readonly number[]).includes(value);
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { getProgress, setMuted } from './save';
+import { VOLUME_STEPS, getProgress, setMuted, setSoundVolume } from './save';
 
 // =====================================================================
 //  Звуки игры. Как и картинки (textures.ts), они не лежат файлами,
@@ -41,6 +41,7 @@ type Synth = (t: number, dt: number) => number;
 // Вызывается в create() меню и игры.
 export function createSounds(scene: Phaser.Scene): void {
   scene.sound.mute = getProgress().isMuted;
+  scene.sound.volume = getProgress().soundVolume;
   if (!(scene.sound instanceof Phaser.Sound.WebAudioSoundManager)) return;
   // Звуки общие для всей игры и переживают перезапуск сцены — второй раз не создаём.
   if (scene.cache.audio.exists(SOUNDS.hit)) return;
@@ -67,6 +68,21 @@ export function toggleMute(scene: Phaser.Scene): boolean {
   setMuted(isMuted);
   scene.sound.mute = isMuted;
   return isMuted;
+}
+
+// Установить громкость всех звуков игры (доля из VOLUME_STEPS) и запомнить её в сохранении.
+export function applySoundVolume(scene: Phaser.Scene, volume: number): void {
+  setSoundVolume(volume);
+  scene.sound.volume = getProgress().soundVolume;
+}
+
+// Переключить громкость на следующую ступень по кругу (25% → 50% → 75% → 100% → 25%).
+export function cycleSoundVolume(scene: Phaser.Scene): number {
+  const current = getProgress().soundVolume;
+  const index = (VOLUME_STEPS as readonly number[]).indexOf(current);
+  const next = VOLUME_STEPS[(index + 1) % VOLUME_STEPS.length];
+  applySoundVolume(scene, next);
+  return next;
 }
 
 // ===== Сборка звука =====

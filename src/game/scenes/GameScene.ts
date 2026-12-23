@@ -59,7 +59,7 @@ import { Fence } from '../objects/Fence';
 import { IceHole } from '../objects/IceHole';
 import { Helper } from '../objects/Helper';
 import { Mammoth } from '../objects/Mammoth';
-import { CanStep, sway } from '../fx';
+import { CanStep, shakeCamera, sway } from '../fx';
 import { Hud } from '../objects/Hud';
 import { CycleEvent, DayNightCycle } from '../objects/DayNightCycle';
 import { NightOverlay } from '../objects/NightOverlay';
@@ -430,7 +430,7 @@ export class GameScene extends Phaser.Scene {
     this.starGoals = new StarGoals(this, this.level.starFed, this.level.boss !== undefined);
 
     this.setupCamera();
-    this.createSnowfall();
+    if (getProgress().hasEffects) this.createSnowfall();
     this.nightOverlay = new NightOverlay(this);
     this.phaseBanner = new PhaseBanner(this);
     this.tutorial = this.level.hasTutorial ? new TutorialHint(this) : undefined;
@@ -651,9 +651,9 @@ export class GameScene extends Phaser.Scene {
     camera.stopFollow();
     camera.pan(MAMMOTH_START.x, MAMMOTH_START.y + INTRO_CAMERA_DROP, INTRO_PAN_TIME, 'Sine.easeInOut');
     this.time.delayedCall(INTRO_QUAKE_AT, () => {
-      camera.shake(BOSS_SHAKE_TIME, BOSS_SHAKE_INTENSITY);
+      shakeCamera(this, BOSS_SHAKE_TIME, BOSS_SHAKE_INTENSITY);
       playSound(this, SOUNDS.hit, SOUND_VOLUMES.hit, BOSS_STEP_DETUNE);
-      this.bossCinema.shakeSnowFromTrees();
+      if (getProgress().hasEffects) this.bossCinema.shakeSnowFromTrees();
     });
     this.time.delayedCall(INTRO_APPEAR_AT, () => {
       mammoth.appear(MAMMOTH_START);
@@ -662,7 +662,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(INTRO_ROAR_AT, () => {
       mammoth.roar();
       playSound(this, SOUNDS.roar, SOUND_VOLUMES.roar);
-      camera.shake(INTRO_ROAR_SHAKE_TIME, INTRO_ROAR_SHAKE);
+      shakeCamera(this, INTRO_ROAR_SHAKE_TIME, INTRO_ROAR_SHAKE);
       this.bossCinema.showName();
     });
     this.time.delayedCall(INTRO_RETURN_AT, () => {
@@ -715,7 +715,7 @@ export class GameScene extends Phaser.Scene {
     this.tweens.timeScale = 1;
     const camera = this.cameras.main;
     camera.flash(FINALE_FLASH_TIME);
-    camera.shake(FINALE_SHAKE_TIME, FINALE_SHAKE);
+    shakeCamera(this, FINALE_SHAKE_TIME, FINALE_SHAKE);
     camera.zoomTo(1, FINALE_ZOOM_BACK_TIME, 'Sine.easeInOut');
     this.followPlayer();
     this.bossCinema.showStamp();

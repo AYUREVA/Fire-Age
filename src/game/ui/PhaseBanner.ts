@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { COLORS, toCss } from '../palette';
+import { getProgress } from '../save';
 import { FONT_FAMILY, TEXTURES, TITLE_FONT } from '../textures';
 import { Point, pop } from '../fx';
 import { formatTime } from '../objects/Hud';
@@ -267,6 +268,7 @@ export class PhaseBanner {
 
   // Точка проносится по экрану слева направо волной и по пути сыплет снежинками.
   private playSwirl(): void {
+    if (!getProgress().hasEffects) return;
     const { width, height } = this.scene.scale;
     this.scene.tweens.addCounter({
       from: 0,
