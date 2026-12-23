@@ -2,10 +2,10 @@
 
 Сводка по выполненным этапам и домашним заданиям курса **«Проектирование и разработка игровых приложений»** для проекта **Fire Age**.
 
-- [Публичная игра на GitHub Pages](https://ayureva.github.io/Fire-Age/) · [Git-репозиторий](https://github.com/AYUREVA/Fire-Age) · [Опубликованная ревизия `v0.9.1` (`3c175d8`)](https://github.com/AYUREVA/Fire-Age/tree/3c175d8d726adb08faf160c07a5a2c945f3c5478) · [Workflow публикации](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/.github/workflows/deploy.yml)
+- [Публичная игра на GitHub Pages](https://ayureva.github.io/Fire-Age/) · [Git-репозиторий](https://github.com/AYUREVA/Fire-Age) · [Версия `v0.9.2` (`62f23db`)](https://github.com/AYUREVA/Fire-Age/tree/62f23db7b60dc6fc073db1fde1c510552eb5b246) · [Workflow публикации](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/.github/workflows/deploy.yml)
 - Основные документы проекта: [`README.md`](./README.md) · [`CHANGELOG.md`](./CHANGELOG.md) · [`PLAYTEST_NOTES.md`](./PLAYTEST_NOTES.md) · [`PERFORMANCE_NOTES.md`](./PERFORMANCE_NOTES.md) · [`ANALYTICS_PLAN.md`](./ANALYTICS_PLAN.md)
 
-Каждая ссылка с коротким хешем открывает конкретный коммит истории, а соседние ссылки выделяют точные строки кода в опубликованной ревизии `v0.9.1`.
+Каждая ссылка с коротким хешем открывает конкретный коммит истории, а соседние ссылки выделяют точные строки кода в соответствующей ревизии.
 
 ## Содержание
 
@@ -64,9 +64,9 @@ npm run preview
 | Публичная сборка | [`87cbd56`][87cbd56] · [`3c175d8`][3c175d8] · [сборка и публикация Pages](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/.github/workflows/deploy.yml#L16-L49) |
 | Пауза, автопауза и продолжение | [`fd946da`][fd946da] · [`d84d48c`][d84d48c] · [клавиши `P` / `Esc` и автопауза при сворачивании вкладки](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/scenes/GameScene.ts#L868-L889) · [переходы `pauseGame` / `resumeGame` и остановка звука](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/scenes/GameScene.ts#L931-L955) · [сцена `PauseScene`](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/scenes/PauseScene.ts#L25-L50) |
 | Вторая фаза («Ночь и метель») | [`7155277`][7155277] · [`63accac`][63accac] · [`e44c03c`][e44c03c] · [`b944983`][b944983] · [`ace476d`][ace476d] · [множители `PHASES` в `settings.ts`](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/settings.ts#L21-L28) · [условия `shouldEnterNight()` отдельно от переходов](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/objects/DayNightCycle.ts#L71-L120) · [снежный вихрь, баннер «НОЧЬ · МЕТЕЛЬ!» и крупный таймер](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/ui/PhaseBanner.ts#L114-L195) |
-| Настройки и сохранение | [`3c4cffe`][3c4cffe] · [`448e83e`][448e83e] · [хранение `isMuted` и миграция схемы в `localStorage`](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/save.ts#L25-L159) · [переключатель звука `toggleMute` и громкости `SOUND_VOLUMES`](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/sounds.ts#L25-L70) |
+| Три настройки | [`3c4cffe`][3c4cffe] · [`448e83e`][448e83e] · [`a6596f4`][a6596f4] · [`62f23db`][62f23db] · [хранение звука, громкости и эффектов со схемой `SAVE_VERSION = 3` в `save.ts`](https://github.com/AYUREVA/Fire-Age/blob/62f23db7b60dc6fc073db1fde1c510552eb5b246/src/game/save.ts#L19-L40) · [функции изменения настроек](https://github.com/AYUREVA/Fire-Age/blob/62f23db7b60dc6fc073db1fde1c510552eb5b246/src/game/save.ts#L100-L117) · [управление громкостью всей игры в `sounds.ts`](https://github.com/AYUREVA/Fire-Age/blob/62f23db7b60dc6fc073db1fde1c510552eb5b246/src/game/sounds.ts#L42-L85) · [табличка «Настройки» из трёх строк в `MenuScene.ts`](https://github.com/AYUREVA/Fire-Age/blob/62f23db7b60dc6fc073db1fde1c510552eb5b246/src/game/scenes/MenuScene.ts#L558-L670) |
 
-**Показ на 3–5 минут.** Открыть игру, в правом верхнем углу меню переключить кнопку звука и убедиться, что состояние сохраняется после обновления страницы. Выбрать «Каменный век» → уровень 1 «Первый ужин», нажать для старта с таблички `READY`. Срубить куст, сдать хворост в поленницу, поймать кролика и положить мясо на жарку. Нажать `Esc` (или кнопку паузы в углу): сверить полную заморозку таймера фазы, жара костра, частиц снега и звука, затем нажать «Продолжить». Дождаться заката на `1:15`: небо розовеет, проносится снежный вихрь, сверху выезжает каменная табличка «НОЧЬ 1 · МЕТЕЛЬ!» с модификаторами (`🔥 ×2` скорость прогорания костра, `🥾 ×0.6` скорость вождя; в таблице `PHASES` также замедляются кролики `×0.6`) и крупным идущим таймером «ДО РАССВЕТА 0:45», который затем улетает в плашку HUD.
+**Показ на 3–5 минут.** Открыть игру, нажать кнопку «Настройки» на главной каменной табличке и поменять все три параметра — «Звук» (`Вкл`/`Выкл`), «Громкость» (`25%`…`100%` по четырём делениям со звоном проверки) и «Снег и тряска» (`Вкл`/`Выкл`), обновить страницу и убедиться, что все значения сохранились в `localStorage`. Выбрать «Каменный век» → уровень 1 «Первый ужин», нажать для старта с таблички `READY`. Срубить куст, сдать хворост в поленницу, поймать кролика и положить мясо на жарку. Нажать `Esc` (или кнопку паузы в углу): сверить полную заморозку таймера фазы, жара костра, частиц снега и звука, затем нажать «Продолжить». Дождаться заката на `1:15`: небо розовеет, проносится снежный вихрь, сверху выезжает каменная табличка «НОЧЬ 1 · МЕТЕЛЬ!» с модификаторами (`🔥 ×2` скорость прогорания костра, `🥾 ×0.6` скорость вождя; в таблице `PHASES` также замедляются кролики `×0.6`) и крупным идущим таймером «ДО РАССВЕТА 0:45», который затем улетает в плашку HUD.
 
 ### Архитектура
 
@@ -76,7 +76,7 @@ npm run preview
 
 ```mermaid
 flowchart TD
-    Main["main.ts + config.ts · адаптивный размер и запуск Phaser"] --> Menu["MenuScene · эпохи, тропа уровней, мета-улучшения"]
+    Main["main.ts + config.ts · адаптивный размер и запуск Phaser"] --> Menu["MenuScene · эпохи, уровни, улучшения и 3 настройки"]
     Menu --> Game["GameScene · автомат READY / PLAYING / PAUSED / RESULT"]
     Input["Клавиатура WASD/стрелки и плавающий тач-джойстик"] --> Player["objects/Player"]
     Game --> Overlays["ReadyScene · PauseScene · ResultScene (StoneTablet)"]
@@ -84,7 +84,8 @@ flowchart TD
     Systems --> Objects["objects/* · единственные владельцы игрового состояния"]
     Data["settings.ts + data/* · уровни, оружие, достижения, мета-прокачка"] --> Game
     Proc["textures.ts + sounds.ts · процедурная графика и Web Audio синтез"] --> Game
-    Game --> Save["save.ts · localStorage со схемой версий SAVE_VERSION = 2"]
+    Game --> Save["save.ts · localStorage со схемой версий SAVE_VERSION = 3"]
+    Menu --> Save
     Game --> Analytics["analytics.ts · события только из переходов автомата"]
 ```
 
@@ -96,8 +97,8 @@ flowchart TD
 
 ### Ограничения этапа
 
-- Сейчас в пользовательский интерфейс вынесена **одна** сохраняемая настройка (`isMuted` — кнопка включения/выключения звука в меню и HUD). Громкости звуков вынесены в таблицу `SOUND_VOLUMES`, но отдельного окна из трёх пользовательских настроек (например: звук вкл/выкл, громкость эффектов и интенсивность снега/тряски) пока нет.
 - В фазе 2 («Ночь и метель») таблица `PHASES` меняет три множителя (`fireBurnMultiplier`, `playerSpeedMultiplier`, `rabbitSpeedMultiplier`); если проверяется строго два параметра, достаточно выставить `rabbitSpeedMultiplier: 1` в одной строке `settings.ts`.
+- Переключение параметра «Снег и тряска» вынесено в меню (действует со старта уровня), чтобы не перегружать компактную табличку паузы четвёртой кнопкой на узком экране телефона.
 
 ---
 
@@ -221,3 +222,5 @@ flowchart TD
 [a0a302c]: https://github.com/AYUREVA/Fire-Age/commit/a0a302c3a8c7b03140bfb677cf8ede01523d5c65
 [70f5b7f]: https://github.com/AYUREVA/Fire-Age/commit/70f5b7f8fbc6e4c23d3fb11e3456145a57195973
 [3c175d8]: https://github.com/AYUREVA/Fire-Age/commit/3c175d8d726adb08faf160c07a5a2c945f3c5478
+[a6596f4]: https://github.com/AYUREVA/Fire-Age/commit/a6596f4dc3559477c5cf4e0a591bd6d56952a1a4
+[62f23db]: https://github.com/AYUREVA/Fire-Age/commit/62f23db7b60dc6fc073db1fde1c510552eb5b246
