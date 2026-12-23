@@ -149,13 +149,14 @@ flowchart TD
 | --- | --- |
 | Единая точка `track()` и схема событий | [`e3e91a1`][e3e91a1] · [`7b6c49a`][7b6c49a] · [`eb6975e`][eb6975e] · [типы `LevelStats`, `AnalyticsEvent` и функция `track()` в `src/game/analytics.ts`](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/analytics.ts#L15-L57) |
 | Отправка событий из автомата состояний | [закрытие вкладки `tabClosed`, старт уровня `levelStart`, пауза `pause` с источником, `resume`, `restart`, `quitToMenu`, завершение уровня `levelEnd` со звёздами и полной статистикой и открытие достижений `achievement`](https://github.com/AYUREVA/Fire-Age/blob/3c175d8d726adb08faf160c07a5a2c945f3c5478/src/game/scenes/GameScene.ts#L889-L1060) |
+| Подключение Яндекс.Метрики (`v0.9.3`) | [`fb2ea49`][fb2ea49] · счётчик `115374157` в `index.html`, `YANDEX_METRIKA_ID` в `src/game/settings.ts`, отправка `reachGoal` со строковыми срезами, числовыми метриками и шаговыми вехами воронки `level_1..5_started` / `level_1..5_won` с защитой от блокировщиков рекламы в `src/game/analytics.ts` |
 
 ### Что уже готово и что остаётся для живого отчёта
 
 - В коде игры аналитика полностью разведена по правилам архитектуры: игровые объекты ничего не знают о счётчике, а все **9 событий** (`levelStart`, `nightStart`, `levelEnd`, `pause`, `resume`, `restart`, `quitToMenu`, `achievement`, `tabClosed`) отправляются только из переходов автомата `GameScene` через единую функцию `track()`.
 - В dev- и браузерной консоли события печатаются с префиксом `[analytics]` (управляется константой `ANALYTICS_LOG` в `settings.ts`).
 - [`ANALYTICS_PLAN.md`](./ANALYTICS_PLAN.md) содержит 5 продуктовых вопросов, карту событий и параметров, ожидаемый порядок их срабатывания, схему воронки по 5 уровням Каменного века, инструкцию проверки с `?_ym_debug=2` и шаблон отчёта по живым данным после лекции 10.
-- **Текущее ограничение:** в опубликованной версии `v0.9.1` `track()` пишет события только в консоль (подключение внешнего счётчика по плану развития игры заложено на этап интеграции платформы). Чтобы закрыть живую часть ДЗ по Яндекс.Метрике на GitHub Pages, остаётся вставить сниппет счётчика в `index.html`, вызвать `ym(COUNTER_ID, 'reachGoal', ...)` внутри `track()`, собрать визиты приглашённых тестировщиков и заполнить числа и скриншот воронки в [`ANALYTICS_PLAN.md`](./ANALYTICS_PLAN.md#отчёт-по-живым-данным-после-лекции-10).
+- В `v0.9.3` в `index.html` подключён счётчик Яндекс.Метрики (`115374157`), а `track()` независимо от `ANALYTICS_LOG` отправляет все 9 событий (дискретные срезы строками, `isWin` булевым значением, метрики объёма целыми числами) и шаговые цели воронки `level_1..5_started` / `level_1..5_won` с дедупликацией за визит и досылкой пройденных уровней из `save.ts` — с защитой от блокировщиков рекламы. Для завершения живого отчёта остаётся опубликовать `v0.9.3` в `main`, собрать визиты приглашённых тестировщиков и заполнить числа и скриншот воронки в [`ANALYTICS_PLAN.md`](./ANALYTICS_PLAN.md#отчёт-по-живым-данным-после-лекции-10).
 
 ---
 
@@ -224,3 +225,4 @@ flowchart TD
 [3c175d8]: https://github.com/AYUREVA/Fire-Age/commit/3c175d8d726adb08faf160c07a5a2c945f3c5478
 [a6596f4]: https://github.com/AYUREVA/Fire-Age/commit/a6596f4dc3559477c5cf4e0a591bd6d56952a1a4
 [62f23db]: https://github.com/AYUREVA/Fire-Age/commit/62f23db7b60dc6fc073db1fde1c510552eb5b246
+[fb2ea49]: https://github.com/AYUREVA/Fire-Age/commit/fb2ea49a8d0559ca808f6011b654d48e8ea86ff7
