@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SUNSET_TIME, WORLD_HEIGHT, WORLD_WIDTH } from '../settings';
 import { COLORS } from '../palette';
+import { getProgress } from '../save';
 import { TEXTURES } from '../textures';
 
 // ===== Слои =====
@@ -176,12 +177,12 @@ export class NightOverlay {
     this.fade(this.sunset, SUNSET_ALPHA, SUNSET_TIME);
   }
 
-  // Ночь: закат тает, наступает тьма, начинается метель.
+  // Ночь: закат тает, наступает тьма, начинается метель (если включены эффекты).
   startNight(): void {
     this.fade(this.sunset, 0, NIGHT_FADE_TIME);
     this.fade(this.darkness, NIGHT_ALPHA, NIGHT_FADE_TIME);
     this.fade(this.vignette, VIGNETTE_ALPHA, NIGHT_FADE_TIME);
-    this.blizzard.start();
+    if (getProgress().hasEffects) this.blizzard.start();
   }
 
   // Утро: тьма уходит, метель стихает (уже летящие снежинки долетают).

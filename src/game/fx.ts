@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { COLORS, toCss } from './palette';
+import { getProgress } from './save';
 import { DROP_ZONE_INSET, DROP_ZONE_RADIUS, FONT_FAMILY } from './textures';
 
 // =====================================================================
@@ -146,6 +147,13 @@ export function shake(scene: Phaser.Scene, object: Phaser.GameObjects.Image, ang
     duration,
     onUpdate: (tween) => object.setAngle(shakeAngle(tween.getValue() ?? 0, angle)),
   });
+}
+
+// Тряска камеры (шаги и рёв мамонта, добивание): срабатывает, только если в настройках
+// включены эффекты снега и тряски (hasEffects в save.ts, с 0.9.2).
+export function shakeCamera(scene: Phaser.Scene, duration: number, intensity: number): void {
+  if (!getProgress().hasEffects) return;
+  scene.cameras.main.shake(duration, intensity);
 }
 
 // Угол встряски в момент t (от 0 — начало до 1 — конец), angle — самый большой угол.

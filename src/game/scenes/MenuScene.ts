@@ -2,11 +2,27 @@ import Phaser from 'phaser';
 import { COLORS, toCss } from '../palette';
 import { FONT_FAMILY, TEXTURES, TITLE_FONT, createTextures, loadFonts } from '../textures';
 import { EPOCHS, LEVELS, LEVELS_PER_EPOCH, LevelData } from '../data/levels';
-import { buyMetaUpgrade, getProgress, getTotalStars, getAvailableStars, isLevelOpen } from '../save';
+import {
+  VOLUME_STEPS,
+  buyMetaUpgrade,
+  getAvailableStars,
+  getProgress,
+  getTotalStars,
+  isLevelOpen,
+  setEffects,
+} from '../save';
 import { META_UPGRADES, MetaUpgrade } from '../data/metaUpgrades';
 import { CARVED_TEXT_SHADOW, StoneTablet } from '../ui/StoneTablet';
 import { pop, shake } from '../fx';
-import { createSounds, toggleMute } from '../sounds';
+import {
+  SOUNDS,
+  SOUND_VOLUMES,
+  applySoundVolume,
+  createSounds,
+  cycleSoundVolume,
+  playSound,
+  toggleMute,
+} from '../sounds';
 import { GameData } from './GameScene';
 
 // ===== Табличка «Fire Age»: выбор эпохи (от середины большой таблички, пиксели) =====
@@ -92,9 +108,16 @@ const UPGRADE_DISABLED_TINT = 0x9a9a9a;
 // Строка «сколько звёзд можно потратить» под улучшениями.
 const UPGRADES_STARS_Y = 158;
 
-// Какая табличка в меню: выбор эпохи, уровни эпохи, улучшения или (с 0.9) заставка смены эпохи —
-// «эпоха пройдена» и следующая за ней «скоро».
-type MenuView = 'epochs' | 'levels' | 'upgrades' | 'epochEnd' | 'epochSoon';
+// ===== Раскладка таблички «Настройки» (с 0.9.2) =====
+
+// Три строки настроек стоят посередине таблички с тем же шагом UPGRADE_STEP;
+// 4 точки громкости чуть левее, чем 3 точки улучшений, чтобы не задевать кнопку.
+const SETTINGS_Y = -96;
+const SETTINGS_PIPS_X = 48;
+
+// Какая табличка в меню: выбор эпохи, уровни эпохи, улучшения, настройки (с 0.9.2)
+// или (с 0.9) заставка смены эпохи — «эпоха пройдена» и следующая за ней «скоро».
+type MenuView = 'epochs' | 'levels' | 'upgrades' | 'settings' | 'epochEnd' | 'epochSoon';
 // С какими данными запускается сцена: какую табличку показать (по умолчанию выбор эпохи).
 export type MenuData = { view?: MenuView };
 
@@ -107,6 +130,18 @@ type UpgradeRow = {
   priceStar: Phaser.GameObjects.Image; // звезда рядом с ценой
 };
 
+// Элементы трёх строк таблички «Настройки», которые обновляются при переключении.
+type SettingsView = {
+  soundIcon: Phaser.GameObjects.Image; // динамик в строке «Звук»
+  soundButton: Phaser.GameObjects.Image; // каменная кнопка «Звук»
+  soundLabel: Phaser.GameObjects.Text; // «Вкл» или «Выкл»
+  volumePips: Phaser.GameObjects.Arc[]; // 4 ступени громкости
+  volumeButton: Phaser.GameObjects.Image; // каменная кнопка «Громкость»
+  volumeLabel: Phaser.GameObjects.Text; // «25%» … «100%»
+  effectsButton: Phaser.GameObjects.Image; // каменная кнопка «Снег и тряска»
+  effectsLabel: Phaser.GameObjects.Text; // «Вкл» или «Выкл»
+};
+
 /**
  * Меню на больших каменных табличках. С него начинается игра.
  *
@@ -117,13 +152,13 @@ type UpgradeRow = {
  *    и звёздами, закрытые с замком. Нажал открытый уровень — табличка
  *    закрывается, GameScene строит этот уровень и ждёт старта (READY).
  *    «Назад» — к эпохам. Из игры («В меню») сцена открывается сразу здесь.
- * 3. «Улучшения» (кнопка на первой табличке) — мета-улучшения за звёзды
- *    (data/metaUpgrades.ts). «Назад» — к эпохам.
+ * 3. «Улучшения» и «Настройки» (кнопки на первой табличке) — мета-улучшения
+ *    за звёзды (data/metaUpgrades.ts) и три настройки игры (звук, громкость,
+ *    снег и тряска; с 0.9.2). «Назад» — к эпохам.
  * 4. Заставка смены эпохи (с 0.9) — после победы на последнем уровне эпохи:
  *    «КАМЕННЫЙ ВЕК ПРОЙДЕН» → «СКОРО: БРОНЗОВЫЙ ВЕК» → выбор эпохи.
  *
- * Прогресс (звёзды, какие уровни открыты, что куплено) хранит save.ts:
- * меню читает его, а покупку делает функцией buyMetaUpgrade().
+ * Прогресс и настройки хранит save.ts: меню читает их через getProgress().
  */
 export class MenuScene extends Phaser.Scene {
   // Табличка, которая сейчас открыта.
@@ -134,11 +169,13 @@ export class MenuScene extends Phaser.Scene {
   private soundButton!: Phaser.GameObjects.Image;
   // Уровень уже выбран, табличка закрывается — повторные нажатия не считаем.
   private isClosing = false;
-  // Какую табличку показать: выбор эпохи, уровни эпохи или улучшения.
+  // Какую табличку показать: выбор эпохи, уровни эпохи, улучшения или настройки.
   private view: MenuView = 'epochs';
   // Строки улучшений и надпись «можно потратить» (на табличке «Улучшения»).
   private upgradeRows: UpgradeRow[] = [];
   private availableText?: Phaser.GameObjects.Text;
+  // Элементы строк на табличке «Настройки» (с 0.9.2).
+  private settingsView?: SettingsView;
 
   constructor() {
     super('MenuScene');
@@ -159,6 +196,7 @@ export class MenuScene extends Phaser.Scene {
     this.isClosing = false;
     this.upgradeRows = [];
     this.availableText = undefined;
+    this.settingsView = undefined;
     // Картинки общие для всей игры: если меню открылось первым, рисуем их здесь.
     createTextures(this);
     createSounds(this);
@@ -174,6 +212,8 @@ export class MenuScene extends Phaser.Scene {
 
     if (this.view === 'upgrades') {
       this.showUpgrades();
+    } else if (this.view === 'settings') {
+      this.showSettings();
     } else if (this.view === 'epochEnd') {
       this.showEpochEnd();
     } else if (this.view === 'epochSoon') {
@@ -185,12 +225,15 @@ export class MenuScene extends Phaser.Scene {
     }
   }
 
-  // Табличка «Fire Age»: выбор эпохи и кнопка «Улучшения».
+  // Табличка «Fire Age»: выбор эпохи и кнопки «Улучшения» и «Настройки».
   private showEpochs(): void {
     this.tablet = new StoneTablet(this, {
       title: 'Fire Age',
       subtitle: 'Выбери эпоху',
-      buttons: [{ label: 'Улучшения', onClick: () => this.switchView('upgrades') }],
+      buttons: [
+        { label: 'Улучшения', onClick: () => this.switchView('upgrades') },
+        { label: 'Настройки', onClick: () => this.switchView('settings') },
+      ],
       isLarge: true,
     });
     EPOCHS.forEach((epoch, index) => this.addEpoch(index, epoch.name, epoch.icon));
@@ -258,6 +301,7 @@ export class MenuScene extends Phaser.Scene {
       const isMuted = toggleMute(this);
       button.setTexture(isMuted ? TEXTURES.soundOffButton : TEXTURES.soundOnButton);
       pop(this, button);
+      this.refreshSettings();
     });
     this.soundButton = button;
   }
@@ -506,6 +550,122 @@ export class MenuScene extends Phaser.Scene {
       row.button.setTint(canBuy ? COLORS.white : UPGRADE_DISABLED_TINT);
     }
     this.availableText?.setText('Можно потратить звёзд: ' + available);
+  }
+
+  // ===== Настройки (с 0.9.2) =====
+
+  // Табличка «Настройки»: три параметра с сохранением в save.ts — звук, громкость и эффекты.
+  private showSettings(): void {
+    this.tablet = new StoneTablet(this, {
+      title: 'Настройки',
+      buttons: [{ label: 'Назад', onClick: () => this.switchView('epochs') }],
+      isLarge: true,
+    });
+
+    const soundRow = this.addSettingRow(SETTINGS_Y, TEXTURES.soundOnButton, 'Звук', 'Все звуки в игре', () => {
+      const isMuted = toggleMute(this);
+      this.soundButton.setTexture(isMuted ? TEXTURES.soundOffButton : TEXTURES.soundOnButton);
+      pop(this, soundRow.button, UPGRADE_BUTTON_SCALE);
+      this.refreshSettings();
+      if (!isMuted) playSound(this, SOUNDS.pickup, SOUND_VOLUMES.pickup);
+    });
+
+    const volumeY = SETTINGS_Y + UPGRADE_STEP;
+    const volumeRow = this.addSettingRow(volumeY, TEXTURES.tusk, 'Громкость', 'Сила звуков и боя', () => {
+      cycleSoundVolume(this);
+      pop(this, volumeRow.button, UPGRADE_BUTTON_SCALE);
+      this.refreshSettings();
+      playSound(this, SOUNDS.tusk, SOUND_VOLUMES.tusk);
+    });
+    const volumePips = VOLUME_STEPS.map((step, index) => {
+      const pip = this.add
+        .circle(SETTINGS_PIPS_X + index * UPGRADE_PIP_STEP, volumeY, UPGRADE_PIP_RADIUS, COLORS.starOff)
+        .setStrokeStyle(2, COLORS.outline)
+        .setInteractive({ useHandCursor: true });
+      pip.on('pointerup', () => {
+        applySoundVolume(this, step);
+        this.tweens.add({
+          targets: pip,
+          scale: { from: UPGRADE_PIP_POP_SCALE, to: 1 },
+          duration: UPGRADE_PIP_POP_TIME,
+          ease: 'Back.easeOut',
+        });
+        this.refreshSettings();
+        playSound(this, SOUNDS.tusk, SOUND_VOLUMES.tusk);
+      });
+      return pip;
+    });
+    this.tablet.add(volumePips);
+
+    const effectsRow = this.addSettingRow(
+      SETTINGS_Y + UPGRADE_STEP * 2,
+      TEXTURES.moonIcon,
+      'Снег и тряска',
+      'Метель и дрожь экрана',
+      () => {
+        setEffects(!getProgress().hasEffects);
+        pop(this, effectsRow.button, UPGRADE_BUTTON_SCALE);
+        this.refreshSettings();
+        playSound(this, SOUNDS.pickup, SOUND_VOLUMES.pickup);
+      },
+    );
+
+    this.settingsView = {
+      soundIcon: soundRow.icon,
+      soundButton: soundRow.button,
+      soundLabel: soundRow.label,
+      volumePips,
+      volumeButton: volumeRow.button,
+      volumeLabel: volumeRow.label,
+      effectsButton: effectsRow.button,
+      effectsLabel: effectsRow.label,
+    };
+    this.refreshSettings();
+  }
+
+  // Строка на табличке «Настройки»: иконка, название, подпись и каменная кнопка справа.
+  private addSettingRow(
+    y: number,
+    texture: string,
+    title: string,
+    subtitle: string,
+    onClick: () => void,
+  ): { icon: Phaser.GameObjects.Image; button: Phaser.GameObjects.Image; label: Phaser.GameObjects.Text } {
+    const icon = this.add.image(UPGRADE_ICON_X, y, texture);
+    icon.setScale(UPGRADE_ICON_SIZE / Math.max(icon.width, icon.height));
+    const name = this.addText(UPGRADE_TEXT_X, y + UPGRADE_NAME_SHIFT_Y, title, 24, COLORS.titleAmber, TITLE_FONT);
+    const info = this.addText(UPGRADE_TEXT_X, y + UPGRADE_INFO_SHIFT_Y, subtitle, 17, COLORS.hudText, FONT_FAMILY);
+    name.setOrigin(0, 0.5);
+    info.setOrigin(0, 0.5);
+
+    const button = this.add
+      .image(UPGRADE_BUTTON_X, y, TEXTURES.stoneButton)
+      .setScale(UPGRADE_BUTTON_SCALE)
+      .setInteractive({ useHandCursor: true });
+    const label = this.addText(UPGRADE_BUTTON_X, y - 2, '', 22, COLORS.hudText, TITLE_FONT);
+    button.on('pointerup', onClick);
+    this.tablet.add([icon, name, info, button, label]);
+    return { icon, button, label };
+  }
+
+  // Синхронизировать вид трёх строк настроек с текущими значениями в save.ts.
+  private refreshSettings(): void {
+    const view = this.settingsView;
+    if (!view) return;
+    const { isMuted, soundVolume, hasEffects } = getProgress();
+
+    view.soundIcon.setTexture(isMuted ? TEXTURES.soundOffButton : TEXTURES.soundOnButton);
+    view.soundLabel.setText(isMuted ? 'Выкл' : 'Вкл');
+    view.soundButton.setTint(isMuted ? UPGRADE_DISABLED_TINT : COLORS.white);
+
+    view.volumePips.forEach((pip, index) =>
+      pip.setFillStyle(VOLUME_STEPS[index] <= soundVolume ? COLORS.starOn : COLORS.starOff),
+    );
+    view.volumeLabel.setText(Math.round(soundVolume * 100) + '%');
+    view.volumeButton.setTint(isMuted ? UPGRADE_DISABLED_TINT : COLORS.white);
+
+    view.effectsLabel.setText(hasEffects ? 'Вкл' : 'Выкл');
+    view.effectsButton.setTint(hasEffects ? COLORS.white : UPGRADE_DISABLED_TINT);
   }
 
   // Надпись с тёмной обводкой; (x, y) — её середина.
