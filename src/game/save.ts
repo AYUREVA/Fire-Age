@@ -1,14 +1,16 @@
+import { PlatformLanguage, hasYandexSdk, loadFromPlatform, saveToPlatform } from './platform';
+
 // =====================================================================
 //  Сохранение прогресса игрока.
 //
 //  Прогресс между уровнями хранит только этот файл (раздел 9 плана, правило 10):
-//  звёзды за уровни, потраченные звёзды, купленные мета-улучшения, три настройки
-//  (звук, громкость, снег и тряска — с 0.9.2) и достижения (с 0.9).
+//  звёзды за уровни, потраченные звёзды, купленные мета-улучшения, настройки
+//  (звук, громкость, снег и тряска, ручной выбор языка) и достижения (с 0.9).
 //  Остальные его только читают (getProgress), а меняют — функциями ниже.
 //  Каждое изменение сразу сохраняется: после обновления страницы прогресс на месте.
 //
-//  Где лежит сохранение, знают только load() и store(). Сейчас это localStorage
-//  браузера; в 1.1 они будут сохранять в облако Яндекса, остальной код не изменится.
+//  Где лежит сохранение, решает platform.ts: в обычной веб-версии это localStorage,
+//  а на Яндекс Играх — облако игрока (player.getData / setData) + safeStorage.
 // =====================================================================
 
 // Номер версии схемы сохранения. Поменялась схема — номер растёт,
@@ -20,7 +22,7 @@ const SAVE_VERSION = 3;
 export const VOLUME_STEPS = [0.25, 0.5, 0.75, 1] as const;
 const DEFAULT_SOUND_VOLUME = 1;
 
-// Под каким ключом сохранение лежит в localStorage.
+// Под каким ключом сохранение лежит в хранилище и в облаке игрока.
 const SAVE_KEY = 'fire-age-save';
 
 // Уровни мета-улучшений: сколько раз куплено каждое (0 — не куплено).
@@ -37,10 +39,39 @@ export type Progress = {
   soundVolume: number; // громкость звуков: доля из VOLUME_STEPS (с 0.9.2)
   hasEffects: boolean; // падающий снег, метель и тряска экрана включены (с 0.9.2)
   achievements: string[]; // id полученных достижений (data/achievements.ts), с 0.9
+  language?: PlatformLanguage; // выбранный вручную язык (если не задан — определяется автоматически)
 };
 
-// Прогресс в памяти. Загружается один раз при запуске игры.
-const progress: Progress = load();
+// Прогресс в памяти. Сначала читается синхронно из localStorage,
+// а при запуске через initSave() дополняется из safeStorage и облака Яндекс Игр.
+const progress: Progress = loadSync();
+
+// Загрузить сохранение из платформы (safeStorage + облако Яндекс Игр) до старта сцен.
+export async function initSave(): Promise<void> {
+  const { local, cloud } = await loadFromPlatform(SAVE_KEY);
+  const localProgress = local !== null && local !== undefined ? upgradeSave(local) : undefined;
+  const cloudProgress = cloud !== null && cloud !== undefined ? upgradeSave(cloud) : undefined;
+
+  let chosen = localProgress ?? cloudProgress ?? newProgress();
+  let shouldSyncCloud = false;
+
+  if (localProgress && cloudProgress) {
+    const localScore = progressScore(localProgress);
+    const cloudScore = progressScore(cloudProgress);
+    if (localScore > cloudScore) {
+      chosen = localProgress;
+      shouldSyncCloud = true;
+    } else {
+      chosen = cloudProgress;
+    }
+  } else if (localProgress && !cloudProgress && hasYandexSdk() && progressScore(localProgress) > 0) {
+    // Игрок проходил уровни без входа, а теперь открыл игру с SDK — переносим прогресс в облако.
+    shouldSyncCloud = true;
+  }
+
+  applyProgress(chosen);
+  if (shouldSyncCloud) store();
+}
 
 // ===== Чтение =====
 
@@ -116,11 +147,18 @@ export function setEffects(hasEffects: boolean): void {
   store();
 }
 
+// Запомнить ручной выбор языка интерфейса.
+export function setSavedLanguage(language: PlatformLanguage): void {
+  progress.language = language;
+  store();
+}
+
 // ===== Где лежит сохранение =====
 
-// Прочитать сохранение. Нет его, или браузер не даёт читать, или оно битое — новый прогресс.
-function load(): Progress {
+// Синхронное чтение из localStorage при загрузке модуля (до вызова initSave).
+function loadSync(): Progress {
   try {
+    if (typeof localStorage === 'undefined') return newProgress();
     const text = localStorage.getItem(SAVE_KEY);
     return upgradeSave(text === null ? null : JSON.parse(text));
   } catch {
@@ -128,13 +166,28 @@ function load(): Progress {
   }
 }
 
-// Записать прогресс. Браузер не даёт писать (приватное окно) — игра идёт дальше без сохранения.
+// Записать прогресс через обёртку платформы (localStorage + safeStorage + облако Яндекс Игр).
 function store(): void {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
-  } catch {
-    // Ничего не делаем: прогресс остаётся в памяти до закрытия страницы.
-  }
+  saveToPlatform(SAVE_KEY, progress);
+}
+
+// Скопировать загруженные поля в текущий объект progress.
+function applyProgress(next: Progress): void {
+  progress.version = next.version;
+  progress.stars = [...next.stars];
+  progress.spentStars = next.spentStars;
+  progress.meta = { ...next.meta };
+  progress.isMuted = next.isMuted;
+  progress.soundVolume = next.soundVolume;
+  progress.hasEffects = next.hasEffects;
+  progress.achievements = [...next.achievements];
+  progress.language = next.language;
+}
+
+// Оценка полноты сохранения при сравнении локальной копии и облака.
+function progressScore(item: Progress): number {
+  const starsSum = item.stars.reduce((sum, count) => sum + count, 0);
+  return starsSum * 10 + item.spentStars + item.achievements.length;
 }
 
 // ===== Схема =====
@@ -181,6 +234,7 @@ function upgradeSave(raw: unknown): Progress {
     achievements: Array.isArray(saved.achievements)
       ? saved.achievements.filter((id): id is string => typeof id === 'string')
       : fresh.achievements,
+    language: saved.language === 'ru' || saved.language === 'en' ? saved.language : undefined,
   };
 }
 

@@ -4,6 +4,8 @@ import { GameScene } from './scenes/GameScene';
 import { ReadyScene } from './scenes/ReadyScene';
 import { PauseScene } from './scenes/PauseScene';
 import { ResultScene } from './scenes/ResultScene';
+import { isPlatformPaused, onPlatformPause } from './platform';
+import { setExternalSoundPaused } from './sounds';
 
 // ===== Размер экрана =====
 
@@ -64,6 +66,30 @@ export function createGame(parent: string): Phaser.Game {
   };
 
   const game = new Phaser.Game(config);
+
+  // Внешняя пауза от Яндекс Игр (реклама, системное окно) и потеря фокуса вкладки/фрейма:
+  // немедленно выключаем весь звук (п. 1.3 и 4.7), а при возврате восстанавливаем только
+  // если платформа уже сняла паузу и вкладка видима.
+  const pauseAudio = (): void => setExternalSoundPaused(game, true);
+  const resumeAudioIfActive = (): void => {
+    if (!document.hidden && !isPlatformPaused()) {
+      setExternalSoundPaused(game, false);
+    }
+  };
+
+  onPlatformPause((isPaused) => {
+    if (isPaused) {
+      pauseAudio();
+    } else {
+      resumeAudioIfActive();
+    }
+  });
+  game.events.on(Phaser.Core.Events.HIDDEN, pauseAudio);
+  game.events.on(Phaser.Core.Events.BLUR, pauseAudio);
+  game.events.on(Phaser.Core.Events.VISIBLE, resumeAudioIfActive);
+  game.events.on(Phaser.Core.Events.FOCUS, resumeAudioIfActive);
+  window.addEventListener('blur', pauseAudio);
+  window.addEventListener('focus', resumeAudioIfActive);
 
   // Окно поменяло размер или телефон повернули — подбираем новый размер игры.
   // Сцены узнают об этом из события 'resize' и переставляют интерфейс.

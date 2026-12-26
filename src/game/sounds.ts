@@ -37,10 +37,13 @@ export const SOUND_VOLUMES = {
 // Возвращает значение волны от −1 до 1. Внутри может хранить своё состояние (фазу, фильтр).
 type Synth = (t: number, dt: number) => number;
 
+// Принудительное отключение звука от платформы (реклама, потеря фокуса окна, сворачивание).
+let isExternallyMuted = false;
+
 // Создаёт все звуки (если ещё нет) и включает или выключает звук по сохранению.
 // Вызывается в create() меню и игры.
 export function createSounds(scene: Phaser.Scene): void {
-  scene.sound.mute = getProgress().isMuted;
+  scene.sound.mute = isExternallyMuted || getProgress().isMuted;
   scene.sound.volume = getProgress().soundVolume;
   if (!(scene.sound instanceof Phaser.Sound.WebAudioSoundManager)) return;
   // Звуки общие для всей игры и переживают перезапуск сцены — второй раз не создаём.
@@ -58,7 +61,7 @@ export function createSounds(scene: Phaser.Scene): void {
 // Проиграть звук один раз с громкостью volume.
 // detune — насколько ниже (меньше нуля) или выше звучит звук, в центах (1200 — октава).
 export function playSound(scene: Phaser.Scene, key: string, volume: number, detune = 0): void {
-  if (!scene.cache.audio.exists(key)) return;
+  if (isExternallyMuted || !scene.cache.audio.exists(key)) return;
   scene.sound.play(key, { volume, detune });
 }
 
@@ -66,8 +69,25 @@ export function playSound(scene: Phaser.Scene, key: string, volume: number, detu
 export function toggleMute(scene: Phaser.Scene): boolean {
   const isMuted = !getProgress().isMuted;
   setMuted(isMuted);
-  scene.sound.mute = isMuted;
+  scene.sound.mute = isExternallyMuted || isMuted;
   return isMuted;
+}
+
+// Поставить звук всей игры на внешнюю паузу (game_api_pause, потеря фокуса) или вернуть обратно.
+// При возврате учитывает настройку игрока isMuted — если игрок сам выключил звук, он останется выключенным.
+export function setExternalSoundPaused(game: Phaser.Game, isPaused: boolean): void {
+  isExternallyMuted = isPaused;
+  const shouldMute = isExternallyMuted || getProgress().isMuted;
+  game.sound.mute = shouldMute;
+  game.sound.volume = getProgress().soundVolume;
+
+  if (!(game.sound instanceof Phaser.Sound.WebAudioSoundManager)) return;
+  const { context } = game.sound;
+  if (isPaused && context.state === 'running') {
+    void context.suspend().catch(() => {});
+  } else if (!isPaused && !shouldMute && context.state === 'suspended') {
+    void context.resume().catch(() => {});
+  }
 }
 
 // Установить громкость всех звуков игры (доля из VOLUME_STEPS) и запомнить её в сохранении.
