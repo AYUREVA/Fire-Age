@@ -1,8 +1,12 @@
 node_modules/
 dist/
+dist-yandex/
+fire-age-yandex.zip
 .DS_Store
 *.log
 .vscode/*
 !.vscode/extensions.json
 CLAUDE.md
+GEMINI.md
+.agents/
 plan.md
