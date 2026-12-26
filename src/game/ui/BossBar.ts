@@ -3,6 +3,7 @@ import { COLORS, toCss } from '../palette';
 import { MAMMOTH_HP } from '../settings';
 import { BOSS_BAR_SIZE, FONT_FAMILY, TEXTURES } from '../textures';
 import { CARVED_TEXT_SHADOW } from './StoneTablet';
+import { t } from '../i18n';
 
 // ===== Раскладка (пиксели экрана) =====
 
@@ -38,7 +39,6 @@ const CHUNK_TIME = 450;
 // Полоса появляется плавно за столько мс.
 const FADE_TIME = 250;
 // Ярость (с 0.9.1): подпись меняется и мигает столько раз, по столько мс.
-const RAGE_LABEL = 'Мамонт в ярости!';
 const RAGE_BLINKS = 4;
 const RAGE_BLINK_TIME = 120;
 
@@ -67,7 +67,7 @@ export class BossBar {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     this.label = scene.add
-      .text(LABEL_X, LABEL_Y, 'Мамонт', {
+      .text(LABEL_X, LABEL_Y, t().boss.name, {
         fontFamily: FONT_FAMILY,
         fontSize: '17px',
         fontStyle: 'bold',
@@ -152,7 +152,7 @@ export class BossBar {
   private showRage(): void {
     this.isRage = true;
     this.fill.setFillStyle(COLORS.bossBarRage);
-    this.label.setText(RAGE_LABEL).setColor(toCss(COLORS.heatLow));
+    this.label.setText(t().boss.enragedBar).setColor(toCss(COLORS.heatLow));
     this.scene.tweens.add({
       targets: this.label,
       alpha: 0.2,

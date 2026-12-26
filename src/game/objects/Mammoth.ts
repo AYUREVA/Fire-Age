@@ -9,6 +9,7 @@ import {
 } from '../settings';
 import { COLORS } from '../palette';
 import { MAMMOTH_ANATOMY, MAMMOTH_PARTS, TEXTURES } from '../textures';
+import { t } from '../i18n';
 import { floatText, pop, Point, shakeCamera } from '../fx';
 import { SOUNDS, SOUND_VOLUMES, playSound } from '../sounds';
 
@@ -143,7 +144,6 @@ const FALL_SHAKE_INTENSITY = 0.008;
 const RAGE_SHAKE_TIME = 900;
 const RAGE_SHAKE = 0.012;
 const RAGE_TEXT_LIFT = 250;
-const RAGE_TEXT = 'ЯРОСТЬ!';
 const RAGE_EYE_SCALE = 0.2;
 const RAGE_PULSE_SPEED = 0.012;
 const RAGE_STEAM_EVERY = 450;
@@ -543,7 +543,7 @@ export class Mammoth {
     this.trumpet();
     playSound(this.scene, SOUNDS.roar, SOUND_VOLUMES.roar);
     shakeCamera(this.scene, RAGE_SHAKE_TIME, RAGE_SHAKE);
-    floatText(this.scene, this.x, this.y - RAGE_TEXT_LIFT * SCALE, RAGE_TEXT, COLORS.heatLow);
+    floatText(this.scene, this.x, this.y - RAGE_TEXT_LIFT * SCALE, t().boss.rageFloat, COLORS.heatLow);
     this.rageEyes.setVisible(true);
   }
 
@@ -601,7 +601,7 @@ export class Mammoth {
     this.combo++;
     if (this.combo >= 2) {
       const size = Math.min(COMBO_MAX_SIZE, 1 + (this.combo - 2) * COMBO_SIZE_STEP);
-      floatText(this.scene, this.x, this.y + DAMAGE_OFFSET_Y - COMBO_LIFT, '×' + this.combo + ' УДАР!', COLORS.starOn, size);
+      floatText(this.scene, this.x, this.y + DAMAGE_OFFSET_Y - COMBO_LIFT, t().boss.comboHit(this.combo), COLORS.starOn, size);
     }
     for (const image of this.images) image.setTint(COLORS.white).setTintMode(Phaser.TintModes.FILL);
     this.flashLeft = HIT_FLASH_TIME;

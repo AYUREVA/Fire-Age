@@ -1,4 +1,4 @@
-import { PlatformLanguage, hasYandexSdk, loadFromPlatform, saveToPlatform } from './platform';
+import { type PlatformLanguage, hasYandexSdk, loadFromPlatform, saveToPlatform } from './platform';
 
 // =====================================================================
 //  Сохранение прогресса игрока.

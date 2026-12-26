@@ -1,8 +1,6 @@
 import Phaser from 'phaser';
 import { StoneTablet } from '../ui/StoneTablet';
-
-// Подзаголовок таблички (раздел 5 плана). Заголовок — название уровня.
-const SUBTITLE = 'Нажми, чтобы начать';
+import { t } from '../i18n';
 
 // Через сколько мс после начала показа касание, клик или клавиша запускают игру.
 // Пока табличка появляется, ввод не принимаем: иначе палец или Enter,
@@ -35,7 +33,7 @@ export class ReadyScene extends Phaser.Scene {
     // При новом запуске сцены поля сохраняют старые значения — сбрасываем.
     this.isClosing = false;
 
-    this.tablet = new StoneTablet(this, { title: data.title, subtitle: SUBTITLE, buttons: [] });
+    this.tablet = new StoneTablet(this, { title: data.title, subtitle: t().ready.pressToStart, buttons: [] });
 
     // Касание, клик или любая клавиша — старт, но не сразу.
     this.time.delayedCall(READY_INPUT_DELAY, () => {

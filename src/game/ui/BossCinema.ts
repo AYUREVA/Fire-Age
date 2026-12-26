@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COLORS, toCss } from '../palette';
 import { FONT_FAMILY, TEXTURES } from '../textures';
 import { CARVED_TEXT_SHADOW, addCarvedTitle } from './StoneTablet';
+import { t } from '../i18n';
 
 // Киношные экраны — поверх всего, и HUD тоже (на время сценки HUD прячется).
 const CINEMA_DEPTH = 21000;
@@ -51,12 +52,6 @@ const TREE_SNOW: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig = {
   alpha: { start: 1, end: 0 },
   emitting: false,
 };
-
-// Надписи.
-const NAME_TITLE = 'МАМОНТ';
-const NAME_SUB = 'ГРОЗА ЛЕДНИКА';
-const NAME_CHIP = 'Победи его до заката';
-const STAMP_TITLE = 'ПОВЕРЖЕН!';
 
 /**
  * Киношные экраны боя с мамонтом (с 0.9.1): чёрные полосы и табличка
@@ -110,14 +105,15 @@ export class BossCinema {
 
   // Табличка «МАМОНТ / ГРОЗА ЛЕДНИКА» и плашка «Победи его до заката» выезжают слева.
   showName(): void {
+    const text = t().boss;
     const { width, height } = this.scene.scale;
     const x = width / 2;
     const plate = this.scene.add.container(x - width / 2 - NAME_HIDDEN_SHIFT, height - NAME_FROM_BOTTOM, [
       this.scene.add.image(0, 0, TEXTURES.stoneBanner),
-      ...addCarvedTitle(this.scene, 0, NAME_TITLE_Y, NAME_TITLE, NAME_TITLE_SIZE),
-      this.label(0, NAME_SUB_Y, NAME_SUB, '20px', COLORS.ice),
+      ...addCarvedTitle(this.scene, 0, NAME_TITLE_Y, text.introTitle, NAME_TITLE_SIZE),
+      this.label(0, NAME_SUB_Y, text.introSub, '20px', COLORS.ice),
       this.scene.add.image(0, NAME_CHIP_Y, TEXTURES.bossChip),
-      this.label(0, NAME_CHIP_Y, NAME_CHIP, '17px', COLORS.hudText),
+      this.label(0, NAME_CHIP_Y, text.introChip, '17px', COLORS.hudText),
     ]);
     plate.setScrollFactor(0, 0, true).setDepth(CINEMA_DEPTH + 1).setScale(NAME_SCALE);
     this.namePlate = plate;
@@ -146,7 +142,7 @@ export class BossCinema {
     const y = height / 2 + STAMP_SHIFT_Y;
     const stamp = this.scene.add.container(x, y, [
       this.scene.add.image(0, 0, TEXTURES.stoneBanner),
-      ...addCarvedTitle(this.scene, 0, STAMP_TITLE_Y, STAMP_TITLE, STAMP_TITLE_SIZE),
+      ...addCarvedTitle(this.scene, 0, STAMP_TITLE_Y, t().boss.defeatedStamp, STAMP_TITLE_SIZE),
     ]);
     stamp.setScrollFactor(0, 0, true).setDepth(CINEMA_DEPTH + 1).setScale(STAMP_START_SCALE).setAlpha(0);
     this.scene.tweens.add({ targets: stamp, scale: 1, alpha: 1, duration: STAMP_TIME, ease: 'Back.easeOut' });

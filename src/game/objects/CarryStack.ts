@@ -3,6 +3,7 @@ import { SOUNDS, SOUND_VOLUMES, playSound } from '../sounds';
 import { COLORS, toCss } from '../palette';
 import { FONT_FAMILY } from '../textures';
 import { flyArc, pop, Point } from '../fx';
+import { t } from '../i18n';
 
 // ===== Раскладка стопки =====
 
@@ -113,7 +114,7 @@ export class CarryStack {
     this.hasMaxLabel = hasMaxLabel;
 
     this.maxLabel = scene.add
-      .text(0, 0, 'МАКС', {
+      .text(0, 0, t().carry.max, {
         fontFamily: FONT_FAMILY,
         fontSize: '26px',
         fontStyle: 'bold',

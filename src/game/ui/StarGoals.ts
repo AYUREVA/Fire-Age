@@ -5,6 +5,7 @@ import { FONT_FAMILY, STAR_PANEL_SIZE, TEXTURES } from '../textures';
 import { pop } from '../fx';
 import { SOUNDS, SOUND_VOLUMES, playSound } from '../sounds';
 import { CARVED_TEXT_SHADOW } from './StoneTablet';
+import { t } from '../i18n';
 
 // ===== Раскладка (пиксели экрана) =====
 
@@ -46,14 +47,15 @@ export function describeStarGoals(
   starFed: number,
   hasBoss: boolean,
 ): StarGoal[] {
+  const text = t().stars;
   const fedShown = Math.min(fed, starFed) + '/' + starFed;
   const first = hasBoss
-    ? { text: 'Победи мамонта', short: 'Мамонт', isDone: isWin }
-    : { text: 'Доживи до рассвета', short: 'Рассвет', isDone: isWin };
+    ? { text: text.defeatMammoth, short: text.defeatMammothShort, isDone: isWin }
+    : { text: text.surviveDawn, short: text.surviveDawnShort, isDone: isWin };
   return [
     first,
-    { text: 'Жар не ниже ' + STAR_HEAT_MARK + '%', short: 'Жар ≥ ' + STAR_HEAT_MARK + '%', isDone: isWin && !isHeatLost },
-    { text: 'Накорми путников ' + fedShown, short: 'Путники ' + fedShown, isDone: isWin && fed >= starFed },
+    { text: text.heatAbove(STAR_HEAT_MARK), short: text.heatAboveShort(STAR_HEAT_MARK), isDone: isWin && !isHeatLost },
+    { text: text.feedTravelers(fedShown), short: text.feedTravelersShort(fedShown), isDone: isWin && fed >= starFed },
   ];
 }
 

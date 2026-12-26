@@ -5,6 +5,7 @@ import { FONT_FAMILY, TEXTURES, TITLE_FONT } from '../textures';
 import { Point, pop } from '../fx';
 import { formatTime } from '../objects/Hud';
 import { CARVED_TEXT_SHADOW, addCarvedTitle } from './StoneTablet';
+import { t } from '../i18n';
 
 // ===== Табличка =====
 
@@ -22,6 +23,7 @@ const BANNER_OUT_TIME = 350;
 const TITLE_X = 28;
 const TITLE_Y = 14;
 const TITLE_FONT_SIZE = 36;
+const BANNER_MAX_TITLE_WIDTH = 385;
 // Иконка луны или солнца слева на табличке.
 const ICON_X = -206;
 const ICON_Y = 14;
@@ -49,7 +51,6 @@ const TIMER_LABEL_Y = -52;
 // Каменная плашка под подписью и цифрами (как у плашек метели): её середина выше середины цифр.
 const TIMER_PLATE_Y = -14;
 const TIMER_FONT_SIZE = 72;
-const TIMER_LABEL = 'ДО РАССВЕТА';
 // Появляется из такого размера, пока выезжает табличка.
 const TIMER_START_SCALE = 0.6;
 // Когда табличка уезжает, таймер за столько мс сжимается до размера цифр HUD (34px)
@@ -77,13 +78,6 @@ const SWIRL: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig = {
   alpha: { start: 1, end: 0 },
   emitting: false, // снежинки вылетают только по команде emitParticleAt
 };
-
-// Надписи (раздел 5 плана).
-const NIGHT_TITLE = 'НОЧЬ';
-const NIGHT_SUFFIX = ' · МЕТЕЛЬ!';
-const MORNING_TITLE = 'РАССВЕТ · ДЕНЬ ';
-const FIRE_CHIP_TEXT = 'горит быстрее';
-const SPEED_CHIP_TEXT = 'идёшь медленнее';
 
 // Крупный таймер ночи: сколько осталось (спрашиваем каждый кадр — время идёт),
 // куда улететь (середина цифр времени в HUD) и что сделать, когда долетел.
@@ -121,19 +115,20 @@ export class PhaseBanner {
   // таймер до рассвета (timer). onDone вызывается, когда табличка уехала
   // (сцена покажет модификаторы в HUD).
   showNight(day: number, timer: NightTimer, onDone: () => void): void {
+    const text = t().phase;
     this.showTimer(timer);
     this.playSwirl();
-    const banner = this.createBanner(TEXTURES.moonIcon, NIGHT_TITLE + ' ' + day + NIGHT_SUFFIX);
+    const banner = this.createBanner(TEXTURES.moonIcon, text.nightBanner(day));
     banner.add([
-      ...this.createChip(-CHIP_STEP / 2, TEXTURES.flame, FLAME_ICON_SCALE, FIRE_CHIP_TEXT),
-      ...this.createChip(CHIP_STEP / 2, TEXTURES.leg, BOOT_ICON_SCALE, SPEED_CHIP_TEXT),
+      ...this.createChip(-CHIP_STEP / 2, TEXTURES.flame, FLAME_ICON_SCALE, text.burnsFaster),
+      ...this.createChip(CHIP_STEP / 2, TEXTURES.leg, BOOT_ICON_SCALE, text.walkSlower),
     ]);
     this.slide(banner, onDone);
   }
 
   // Наступило утро дня номер day: табличка с солнцем. onDone — когда табличка уехала.
   showMorning(day: number, onDone?: () => void): void {
-    const banner = this.createBanner(TEXTURES.sunIcon, MORNING_TITLE + day);
+    const banner = this.createBanner(TEXTURES.sunIcon, t().phase.morningBanner(day));
     this.slide(banner, onDone);
   }
 
@@ -143,7 +138,7 @@ export class PhaseBanner {
   // висит, пока она висит, а когда она уезжает — сжимается и улетает в плашку времени HUD.
   private showTimer(timer: NightTimer): void {
     const label = this.scene.add
-      .text(0, TIMER_LABEL_Y, TIMER_LABEL, {
+      .text(0, TIMER_LABEL_Y, t().phase.untilDawn, {
         fontFamily: FONT_FAMILY,
         fontSize: '24px',
         fontStyle: 'bold',
@@ -216,10 +211,17 @@ export class PhaseBanner {
     if (this.banner) this.scene.tweens.killTweensOf(this.banner);
     this.banner?.destroy();
 
+    const titleParts = addCarvedTitle(this.scene, TITLE_X, TITLE_Y, title, TITLE_FONT_SIZE);
+    const titleWidth = titleParts[titleParts.length - 1].width;
+    if (titleWidth > BANNER_MAX_TITLE_WIDTH) {
+      const scale = BANNER_MAX_TITLE_WIDTH / titleWidth;
+      for (const part of titleParts) part.setScale(scale);
+    }
+
     const banner = this.scene.add.container(this.scene.scale.width / 2, BANNER_HIDDEN_Y, [
       this.scene.add.image(0, 0, TEXTURES.stoneBanner),
       this.scene.add.image(ICON_X, ICON_Y, icon).setScale(ICON_SCALE),
-      ...addCarvedTitle(this.scene, TITLE_X, TITLE_Y, title, TITLE_FONT_SIZE),
+      ...titleParts,
     ]);
     banner.setDepth(BANNER_DEPTH);
     this.banner = banner;

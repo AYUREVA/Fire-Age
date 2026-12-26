@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { StoneTablet } from '../ui/StoneTablet';
+import { t } from '../i18n';
 
 // С какими данными GameScene запускает эту сцену — её переходы:
 // onResume — PAUSED → PLAYING, onRestart — PAUSED → READY, onMenu — PAUSED → меню.
@@ -28,12 +29,13 @@ export class PauseScene extends Phaser.Scene {
     // При новом запуске сцены поля сохраняют старые значения — сбрасываем.
     this.isClosing = false;
 
+    const text = t().pause;
     this.tablet = new StoneTablet(this, {
-      title: 'ПАУЗА',
+      title: text.title,
       buttons: [
-        { label: 'Продолжить', onClick: () => this.resumeGame(data.onResume) },
-        { label: 'Заново', onClick: data.onRestart },
-        { label: 'В меню', onClick: data.onMenu },
+        { label: text.resume, onClick: () => this.resumeGame(data.onResume) },
+        { label: text.restart, onClick: data.onRestart },
+        { label: text.menu, onClick: data.onMenu },
       ],
     });
 

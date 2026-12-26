@@ -8,6 +8,7 @@ import { ItemPile } from '../objects/ItemPile';
 import { StoneTable } from '../objects/StoneTable';
 import { Glowing, TutorialHint } from '../ui/TutorialHint';
 import { LevelStats } from '../analytics';
+import { t } from '../i18n';
 
 // =====================================================================
 //  Обучение на первом уровне: шаги со стрелками-подсказками (раздел 4 плана).
@@ -90,7 +91,7 @@ export function updateTutorial(hint: TutorialHint, world: TutorialWorld, delta: 
     return;
   }
   const target = step.target(world);
-  hint.show(step.text, target.point, target.glow, delta);
+  hint.show(t().tutorial[hint.step] ?? step.text, target.point, target.glow, delta);
 }
 
 // Показать на предмет и подсветить его. Предмета нет — стрелка над вождём, ничего не светится.

@@ -4,6 +4,7 @@ import { ACHIEVEMENT_PLATE_SIZE, FONT_FAMILY, TEXTURES, TITLE_FONT } from '../te
 import { pop } from '../fx';
 import { SOUNDS, SOUND_VOLUMES, playSound } from '../sounds';
 import { CARVED_TEXT_SHADOW } from './StoneTablet';
+import { t } from '../i18n';
 
 // ===== Раскладка (пиксели экрана) =====
 
@@ -26,9 +27,6 @@ const HOLD_TIME = 2400;
 const SLIDE_OUT_TIME = 300;
 // Первая плашка выезжает, когда звёзды на итогах уже «впечатались».
 const FIRST_DELAY = 1500;
-
-// Надпись (раздел 5 плана).
-const TOAST_TITLE = 'НОВОЕ ДОСТИЖЕНИЕ';
 
 /**
  * Плашка «Новое достижение» (с 0.9): медальон, «НОВОЕ ДОСТИЖЕНИЕ» и название.
@@ -62,7 +60,7 @@ export class AchievementToast {
       .container(width + half, TOP + ACHIEVEMENT_PLATE_SIZE.h / 2, [
         this.scene.add.image(0, 0, TEXTURES.achievementPlate),
         medal,
-        this.addText(TITLE_Y, TOAST_TITLE, 16, COLORS.titleAmber, FONT_FAMILY),
+        this.addText(TITLE_Y, t().achievements.toastTitle, 16, COLORS.titleAmber, FONT_FAMILY),
         this.addText(NAME_Y, name, 20, COLORS.hudText, TITLE_FONT),
       ])
       .setDepth(TOAST_DEPTH);

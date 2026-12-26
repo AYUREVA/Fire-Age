@@ -84,6 +84,8 @@ import { LevelOutcome, LevelStats, PauseSource, track } from '../analytics';
 import { getProgress, recordLevel, unlockAchievements } from '../save';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { metaBonus } from '../data/metaUpgrades';
+import { t } from '../i18n';
+import { notifyGameplayStart, notifyGameplayStop, onPlatformPause } from '../platform';
 import { ReadyData } from './ReadyScene';
 import { PauseData } from './PauseScene';
 import { ResultData } from './ResultScene';
@@ -873,12 +875,16 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-P', () => this.pauseGame('key'));
     this.input.keyboard?.on('keydown-ESC', () => this.pauseGame('key'));
 
-    // События «вкладка скрыта» и «страницу закрывают» приходят от всей игры
-    // и от окна браузера, а не от сцены. Поэтому при выключении сцены (рестарт)
-    // подписки снимаем, иначе их станет две.
+    // События «вкладка скрыта», внешняя пауза платформы и закрытие страницы приходят
+    // от всей игры и окна, поэтому при выключении сцены (рестарт) подписки снимаем.
+    const unsubscribePlatformPause = onPlatformPause((isPaused) => {
+      if (isPaused) this.pauseGame('hidden');
+    });
     this.game.events.on(Phaser.Core.Events.HIDDEN, this.onTabHidden, this);
     window.addEventListener('pagehide', this.onPageHide);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      unsubscribePlatformPause();
+      notifyGameplayStop();
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.onTabHidden, this);
       window.removeEventListener('pagehide', this.onPageHide);
     });
@@ -916,7 +922,8 @@ export class GameScene extends Phaser.Scene {
     this.scene.pause();
     // Пока игра стоит, стоят и звуки (например, вой волка).
     this.sound.pauseAll();
-    const data: ReadyData = { title: this.level.name, onStart: () => this.startPlaying() };
+    const title = t().levels[this.levelIndex] ?? this.level.name;
+    const data: ReadyData = { title, onStart: () => this.startPlaying() };
     this.scene.launch('ReadyScene', data);
   }
 
@@ -925,6 +932,7 @@ export class GameScene extends Phaser.Scene {
     if (this.mode !== 'ready') return;
     this.mode = 'playing';
     track({ name: 'levelStart', level: this.levelIndex + 1 });
+    notifyGameplayStart();
 
     this.scene.stop('ReadyScene');
     this.scene.resume();
@@ -937,6 +945,7 @@ export class GameScene extends Phaser.Scene {
     if (this.mode !== 'playing') return;
     this.mode = 'paused';
     track({ name: 'pause', source });
+    notifyGameplayStop();
 
     this.scene.pause();
     this.sound.pauseAll();
@@ -953,6 +962,7 @@ export class GameScene extends Phaser.Scene {
     if (this.mode !== 'paused') return;
     this.mode = 'playing';
     track({ name: 'resume' });
+    notifyGameplayStart();
 
     this.scene.stop('PauseScene');
     this.scene.resume();
@@ -1017,6 +1027,7 @@ export class GameScene extends Phaser.Scene {
   private endGame(outcome: LevelOutcome): void {
     if (this.mode !== 'playing') return;
     this.mode = 'result';
+    notifyGameplayStop();
     const isWin = outcome === 'dawn' || outcome === 'bossDefeated';
     // Звёзды (раздел 5 плана): проиграл — ни одной; победа — звезда за рассвет и по звезде
     // за жар не ниже засечки и за starFed накормленных путников. Условия — в StarGoals.ts.
@@ -1075,7 +1086,9 @@ export class GameScene extends Phaser.Scene {
     const earned = ACHIEVEMENTS.filter((achievement) => achievement.isEarned(end));
     const fresh = unlockAchievements(earned.map((achievement) => achievement.id));
     for (const id of fresh) track({ name: 'achievement', id });
-    return earned.filter((achievement) => fresh.includes(achievement.id)).map((achievement) => achievement.name);
+    return earned
+      .filter((achievement) => fresh.includes(achievement.id))
+      .map((achievement) => t().achievements.names[achievement.id] ?? achievement.name);
   }
 
   // ===== Мир =====

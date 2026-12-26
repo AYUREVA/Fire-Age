@@ -8,14 +8,7 @@ import { SOUNDS, SOUND_VOLUMES, playSound } from '../sounds';
 import { StarGoal } from '../ui/StarGoals';
 import { formatTime } from '../objects/Hud';
 import { AchievementToast } from '../ui/AchievementToast';
-
-// Надписи на табличке для каждого итога уровня (раздел 5 плана). Подзаголовка может не быть.
-const TITLES: Record<LevelOutcome, { title: string; subtitle?: string }> = {
-  dawn: { title: 'РАССВЕТ!', subtitle: 'Племя пережило ночь' },
-  fireOut: { title: 'КОСТЁР ПОГАС', subtitle: 'Племя замёрзло…' },
-  bossDefeated: { title: 'МАМОНТ ПОВЕРЖЕН!' },
-  bossSunset: { title: 'МАМОНТ РАЗОРИЛ ЛАГЕРЬ', subtitle: 'Закат наступил раньше' },
-};
+import { t } from '../i18n';
 
 // ===== Раскладка (от середины большой таблички, пиксели) =====
 
@@ -92,15 +85,16 @@ export class ResultScene extends Phaser.Scene {
   }
 
   create(data: ResultData): void {
+    const text = t().result;
     const buttons: TabletButton[] = [];
     // После последнего уровня эпохи вместо «Дальше» — «Следующая эпоха →» (в две строки: кнопка узкая).
-    if (data.onNextEpoch) buttons.push({ label: 'Следующая\nэпоха →', onClick: data.onNextEpoch });
-    if (data.onNext) buttons.push({ label: 'Дальше', onClick: data.onNext });
-    buttons.push({ label: 'Заново', onClick: data.onRestart });
-    buttons.push({ label: 'В меню', onClick: data.onMenu });
+    if (data.onNextEpoch) buttons.push({ label: text.nextEpoch, onClick: data.onNextEpoch });
+    if (data.onNext) buttons.push({ label: text.next, onClick: data.onNext });
+    buttons.push({ label: text.restart, onClick: data.onRestart });
+    buttons.push({ label: text.menu, onClick: data.onMenu });
 
     this.tablet = new StoneTablet(this, {
-      ...TITLES[data.outcome],
+      ...text.outcomes[data.outcome],
       buttons,
       isLarge: true,
     });
@@ -157,15 +151,16 @@ export class ResultScene extends Phaser.Scene {
   // «Время боя» (минуты:секунды) — только с мамонтом.
   private addRows(data: ResultData): void {
     const { stats } = data;
+    const labels = t().result.stats;
     const rows: [string, number, ((value: number) => string)?][] = [
-      ['Пережито суток', data.days],
-      ['Добыто хвороста', stats.woodGathered],
-      ['Пожарено мяса', stats.meatCooked],
+      [labels.days, data.days],
+      [labels.wood, stats.woodGathered],
+      [labels.meat, stats.meatCooked],
     ];
-    if (data.hasFishing) rows.push(['Пожарено рыбы', stats.fishCooked]);
-    rows.push(['Накормлено путников', stats.fed], ['Ушло голодными', stats.hungry], ['Заработано клыков', stats.tusksEarned]);
-    if (data.hasWolves) rows.push(['Отогнано волков', stats.wolvesDriven]);
-    if (data.hasBoss) rows.push(['Время боя', stats.bossTime, formatTime]);
+    if (data.hasFishing) rows.push([labels.fish, stats.fishCooked]);
+    rows.push([labels.fed, stats.fed], [labels.hungry, stats.hungry], [labels.tusks, stats.tusksEarned]);
+    if (data.hasWolves) rows.push([labels.wolves, stats.wolvesDriven]);
+    if (data.hasBoss) rows.push([labels.bossTime, stats.bossTime, formatTime]);
 
     const step = Math.min(ROW_STEP, (ROW_STEP * ROWS_FIT) / rows.length);
     rows.forEach(([name, value, format = (shown: number) => String(Math.round(shown))], index) => {
